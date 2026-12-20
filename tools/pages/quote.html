@@ -1,0 +1,25 @@
+<div class="print-head" aria-hidden="true"><img src="assets/img/bam-logo-navy.webp" alt="" width="160" height="104"><div><b>Quote request</b><span>Bait Al Maqdis Building Materials Trading LLC &middot; Showroom No. 06, Jurf Industrial Zone 1, Ajman &middot; {{PHONE}} &middot; {{EMAIL}}</span></div></div>
+<section class="phero phero--quote">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span>Quote list</span></nav>
+    <h1 class="phero__h"><span class="line"><span>Request</span></span><span class="line"><span>a quote.</span></span></h1>
+    <p class="phero__lede">Check your list, add your details and send it. We reply with prices and what is ready to collect.</p>
+  </div>
+</section>
+<section class="ql wrap">
+  <div class="ql__list">
+    <div class="ql__head"><span>Item</span><span>Part no. &middot; Size</span><span>Qty</span><span></span></div>
+    <ul class="ql__items"></ul>
+    <div class="ql__empty" hidden><h3>Your quote list is empty.</h3><p>Open any product, tick the sizes you need and add them here.</p><a class="btn btn--blue" href="products.html">Browse products</a></div>
+  </div>
+  <form class="ql__form form" novalidate>
+    <h2 class="h3">Your details</h2>
+    <label><span>Name *</span><input name="name" required autocomplete="name"></label>
+    <label><span>Company</span><input name="company" autocomplete="organization"></label>
+    <label><span>Phone *</span><input name="phone" type="tel" required autocomplete="tel"></label>
+    <label><span>Site or delivery area</span><input name="area" placeholder="e.g. Ajman, Jurf"></label>
+    <label><span>Notes</span><textarea name="notes" rows="3" placeholder="Anything we should know"></textarea></label>
+    <div class="form__btns form__btns--stack"><button class="btn btn--blue btn--lg btn--block" type="submit" data-via="wa">Send on WhatsApp</button><button class="btn btn--ghost btn--lg btn--block" type="submit" data-via="mail">Send by email</button><button class="btn btn--text" type="button" data-print>Print or save as PDF</button></div>
+    <p class="form__note">Your list stays in this browser until you send or clear it.</p>
+  </form>
+</section>
