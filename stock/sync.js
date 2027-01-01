@@ -14,13 +14,13 @@ S.admin=async function(raw,old){if(!S.on)return;if(!raw){delete keys.A;delete ke
 /* the admin password is checked by the shop PC, which then hands over the admin key. {key} or {wrong|wait|net} */
 S.login=async function(pw){try{var r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({login:pw}),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'}),j=await r.json();return r.ok&&j.key?{key:X.unb(j.key)}:r.status===403?{wrong:1}:r.status===429?{wait:1}:{net:1}}catch(e){return{net:1}}};
 S.now=function(){return Date.now()+S.off};
-function pend(){return H.list().filter(function(r){return !(ack[r.n]>=r.t)&&(!r.adm||keys.A)})}
+function pend(){return H.list().filter(function(r){return !(ack[r.n]>=r.t)&&(r.z==='S'||keys.A)})}
 S.pending=function(){return S.on?pend():[]};S.sent=function(n,t){return !!ack&&ack[n]>=t};
 async function nm(n){return names[n]||(names[n]=X.b64(new Uint8Array(await crypto.subtle.sign('HMAC',keys.mac,te.encode(n))).slice(0,16)))}
-async function lock(r){var k=await nm(r.n),iv=crypto.getRandomValues(new Uint8Array(12)),z=r.adm?'A':'S',c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv,additionalData:te.encode(z+k+r.t)},keys[z],te.encode(JSON.stringify([r.n,r.o])))),u=new Uint8Array(12+c.length);u.set(iv);u.set(c,12);return{k:k,t:r.t,b:z+X.b64(u)}}
-async function unlock(r){var z=r.b[0];return !keys[z]?null:await un(r,z,keys[z])||(z==='A'&&keys.O?un(r,z,keys.O,1):null)}
+async function lock(r){var k=await nm(r.n),iv=crypto.getRandomValues(new Uint8Array(12)),z=r.z,c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv,additionalData:te.encode(z+k+r.t)},keys[z==='A'?'A':'S'],te.encode(JSON.stringify([r.n,r.o])))),u=new Uint8Array(12+c.length);u.set(iv);u.set(c,12);return{k:k,t:r.t,b:z+X.b64(u)}}
+async function unlock(r){var z=r.b[0];var ky=keys[z==='A'?'A':'S'];return !ky?null:await un(r,z,ky)||(z==='A'&&keys.O?un(r,z,keys.O,1):null)}
 // rows locked with the first admin key are saved once more with the new one
-async function un(r,z,key,old){try{var u=X.unb(r.b.slice(1)),j=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12),additionalData:te.encode(z+r.k+r.t)},key,u.slice(12))));return{n:String(j[0]),o:j[1],t:r.t,adm:z==='A',old:old}}catch(e){return null}}
+async function un(r,z,key,old){try{var u=X.unb(r.b.slice(1)),j=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12),additionalData:te.encode(z+r.k+r.t)},key,u.slice(12))));return{n:String(j[0]),o:j[1],t:r.t,adm:z==='A',z:z,old:old}}catch(e){return null}}
 async function once(){
  var start=!seen&&(!full||S.now()-full>864e5||S.now()<full);if(start){seen={};seq=0}
  // a phone with a wrong clock must not win for ever: nothing may be later than now

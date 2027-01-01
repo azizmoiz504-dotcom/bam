@@ -67,3 +67,4 @@ tr.sz>td:first-child{display:table-cell}
 .rm{color:var(--dn);font-size:13.5px;font-weight:600;padding:6px 0;text-decoration:underline}
 .prog>div{display:inline-block;margin-right:18px}.prog small{display:block;margin-top:9px}.of{color:var(--mut);font-size:14px;font-weight:600;margin:2px 0 8px}
 .t5{grid-template-columns:repeat(5,1fr)!important}.t3{grid-template-columns:repeat(3,1fr)!important}@media(max-width:699px){.t5{grid-template-columns:1fr 1fr!important}.t5 button:first-child{grid-column:1/-1}.t3 button{padding-left:10px;padding-right:6px}}
+@media(max-width:359px){main{padding-left:10px;padding-right:10px}.row{padding:10px 10px;column-gap:8px}.row .pic{width:38px;height:38px}.num{gap:4px}.num input{width:66px;font-size:19px}.num small{width:auto;max-width:42px;font-size:12px}.row label b{font-size:15px}}
