@@ -53,6 +53,10 @@ X.pick=function(c,book){c=c||{};var s=[1,2,3].filter(function(p){return c[p]&&c[
  if(a&&a.q!=null&&(!s.length||a.t>=s[0].t))return{q:a.q,by:4,t:a.t,src:'admin'};
  if(s.length){var w={q:s[0].q,by:s[0].p,t:s[0].t,src:'staff'};if(s.some(function(x){return x.q!==s[0].q}))w.clash=s;return w}
  return book==null?null:{q:book,by:0,t:0,src:'book'}};
+/* ONE rule for every screen. Each product is exactly one of: cnt (counted, clear), again (count again: the book is not clear, or two
+   people have different numbers), none (still to count), zero (not counted, 0 in Tally). fl: 1 in the count book, 2 book not clear,
+   4 has stock in Tally. closed: another product was chosen for that line of the book */
+X.status=function(c,fl,closed){var w=c?X.pick(c,null):null;if(w)return w.clash?'again':'cnt';if(fl&2&&!closed)return 'again';return fl&1&&!(fl&2)?'cnt':fl&4?'none':'zero'};
 X.esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]})};
 X.day=function(t){var d=new Date(t);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)};
 // lines=[{name,unit,q,d:'yyyy-mm-dd'}] -> Tally XML, one Physical Stock voucher per day, 300 lines at most in each
