@@ -58,7 +58,7 @@ function todo(i){return !!(i.fl&6)&&!done(i)}
 function left(l){var n=0;l.forEach(function(i){if(todo(i))n++});return n}
 function gi(g){var l=[];D.gp[g].forEach(function(x){l=l.concat(D.prods[x].l)});return l}
 function face(x){var q=D.prods[x];return{ph:q[4],sh:q[2],col:q[3]}}
-function gface(g){var l=D.gp[g],x=l.find(function(x){return D.prods[x][4]});return face(x===undefined?l[Math.floor(l.length/3)]:x)}
+function gface(g){var l=D.gp[g],x=l.find(function(x){return D.prods[x][4]});if(x===undefined)x=l.find(function(x){return D.prods[x][2]!=='box'&&D.prods[x][2]!=='sheet'});return face(x===undefined?l[Math.floor(l.length/3)]:x)}
 function allItems(){return D.items.concat(Object.keys(ADD).map(function(k){return addItem(+k)}))}
 function addItem(k){var a=ADD[k];return{id:k,n:a.n,p:a.n,s:a.s,b:'',c:'',g:-1,sh:'box',col:'steel',ph:'',u:a.u,fl:0,add:1,h:X.norm(a.n+' '+a.s)}}
 function unsent(){var o=[];Object.keys(C).forEach(function(k){var r=C[k][me];if(r&&!(SENT[me+':'+k]>=r.t))o.push({p:me,id:+k,q:r.q,t:r.t})});return o}
@@ -120,7 +120,7 @@ function calc(){var R={},open=[];
  function book(id){return !R[id].r||R[id].r.src==='book'}
  A.q.forEach(function(q,x){
   if(q.t==='one'){if(book(q.id)){open.push({q:q,x:x});var r=R[q.id];r.dbt=1;if(q.opts.length>1){r.q=r.d=null;r.txt=q.opts.join(' or ')+'?'}else if(r.q==null){r.q=q.opts[0];r.d=X.r2(r.q-r.t)}}}
-  else if(q.t==='pair'){var a=R[q.id],b=R[q.b],ba=book(q.id),bb=book(q.b);if(ba||bb){open.push({q:q,x:x});if(ba&&bb){a.dbt=b.dbt=1;a.q=q.total;a.d=X.r2(q.total-a.t-b.t);a.txt=q.total+' both';a.note='Plain and Cosmoplast counted together: '+q.total+'. Tally has '+a.t+' + '+b.t+'.';b.q=null;b.d=null;b.txt='with plain';b.cnt=1}else{var z=ba?a:b;z.dbt=1;z.q=z.d=null;z.txt='?'}}}
+  else if(q.t==='pair'){var a=R[q.id],b=R[q.b],ba=book(q.id),bb=book(q.b);if(ba||bb){open.push({q:q,x:x});if(ba&&bb){a.dbt=b.dbt=1;a.q=q.total;a.d=X.r2(q.total-a.t-b.t);a.txt=q.total+' both';a.note=(q.la||'Plain')+' and '+(q.lb||'Cosmoplast').toLowerCase()+' counted together: '+q.total+'. Tally has '+a.t+' + '+b.t+'.';b.q=null;b.d=null;b.txt='with '+(q.la||'plain').toLowerCase();b.cnt=1}else{var z=ba?a:b;z.dbt=1;z.q=z.d=null;z.txt='?'}}}
   else{var ids=[];q.opts.forEach(function(o){Object.keys(o.set).forEach(function(k){if(ids.indexOf(k)<0)ids.push(k)})});if(!q.opts.some(function(o){return Object.keys(o.set).every(function(k){return !book(k)})})){open.push({q:q,x:x});ids.forEach(function(k){if(book(k))R[k].dbt=1})}}});
  A.eq.forEach(function(e){if(book(e[0])&&book(e[1])){[e[0],e[1]].forEach(function(k){var r=R[k];r.q=r.t;r.d=0;r.eq=1;r.note='Plain and Cosmoplast counted together: '+e[2]+', the same as both Tally lines.'})}});
  D.items.forEach(function(i){var r=R[i.id];if(r.r&&r.r.clash){r.dbt=1;open.unshift({clash:r.r.clash,i:i})}});
@@ -137,7 +137,7 @@ function list(){return '<div class="sum"><div class="tiles t4">'+['all','cnt','n
 function table(all){var w=X.words(F.q),l=CC.l.filter(FL[F.f][1]),b='';if(w.length)l=l.filter(function(r){return X.find(H(r.i),w)});
  if(!l.length)return '<p class="mut c">Nothing found.</p>';
  if(V.ag!=null&&!w.length&&!all){l=l.filter(function(r){return r.i.g===V.ag});b='<button class="bk1" data-a="ag">'+BACK+'All groups</button><h2 class="gh">'+E(gname(V.ag))+'</h2>';if(!l.length)return b+'<p class="mut c">Nothing here.</p>'}
- else if(l.length>400&&!all)return index(l);
+ else if(l.length>700&&!all)return index(l);
  var g=-1,px=-1,cnt={};l.forEach(function(r){cnt[r.i.px]=(cnt[r.i.px]||0)+1});
  return b+'<table><thead><tr><th>Product and size</th><th class="n">Tally</th><th class="n">Counted</th><th class="n">Diff<span class="lg">erence</span></th></tr></thead><tbody>'+l.map(function(r){var i=r.i,h='',one=cnt[i.px]===1;
   if(i.g!==g){g=i.g;if(!b)h+='<tr class="g"><td colspan="4">'+E(gname(g))+'</td></tr>'}
@@ -157,7 +157,7 @@ function doubts(){if(!CC.open.length)return '<p class="mut c">No doubts left.</p
   var q=o.q,i=IT[q.id],im='<div class="bk"><img class="book" src="'+q.img+'" alt="The line in the count book"></div>';
   if(q.t==='one')return '<section data-x="'+x+'"><h3>'+E(label(i))+'</h3><p>Tally <b>'+fmt(A.tally[q.id]||0)+'</b>. The book looks like <b>'+q.opts.join(' or ')+'</b>. '+E(q.why)+'</p>'+im+'<div>'+q.opts.map(function(v){return '<button data-a="ans" data-v="'+v+'">'+v+' is right</button>'}).join('')+'</div>'+other()+'</section>';
   if(q.t==='pick')return '<section data-x="'+x+'"><h3>'+E(q.title)+'</h3><p>'+E(q.why)+'</p>'+im+'<div>'+q.opts.map(function(v,j){return '<button data-a="ans" data-v="'+j+'">'+E(v.l)+'</button>'}).join('')+'</div></section>';
-  return '<section data-x="'+x+'"><h3>'+E(i.p+' '+i.s)+'</h3><p>The book has one number, <b>'+q.total+'</b>, but Tally has two lines: plain <b>'+fmt(A.tally[q.id]||0)+'</b> and Cosmoplast <b>'+fmt(A.tally[q.b]||0)+'</b>. '+E(q.why)+'</p>'+im+'<form class="oth two"><label>Plain<input inputmode="decimal" autocomplete="off"></label><label>Cosmoplast<input inputmode="decimal" autocomplete="off"></label><button class="main">Save</button></form></section>'}).join('')+'</div>'}
+  return '<section data-x="'+x+'"><h3>'+E(i.p+' '+i.s)+'</h3><p>The book has one number, <b>'+q.total+'</b>, but Tally has two lines: '+E((q.la||'plain').toLowerCase())+' <b>'+fmt(A.tally[q.id]||0)+'</b> and '+E(q.lb||'Cosmoplast')+' <b>'+fmt(A.tally[q.b]||0)+'</b>. '+E(q.why)+'</p>'+im+'<form class="oth two"><label>'+E(q.la||'Plain')+'<input inputmode="decimal" autocomplete="off"></label><label>'+E(q.lb||'Cosmoplast')+'<input inputmode="decimal" autocomplete="off"></label><button class="main">Save</button></form></section>'}).join('')+'</div>'}
 function other(){return '<form class="oth"><label>Other number<input inputmode="decimal" autocomplete="off"></label><button>Save</button></form>'}
 function answer(x,v,w){var o=CC.open[x],q=o.q;if(o.clash)decide(o.i.id,v);else if(q.t==='pick'){var s=q.opts[v].set;Object.keys(s).forEach(function(k){decide(k,s[k])})}else if(q.t==='pair'){decide(q.id,v);decide(q.b,w)}else decide(q.id,v);V.msg='';draw1();toast('Saved. '+(CC.open.length?CC.open.length+' left.':'All doubts settled.'))}
 function addRows(){return Object.keys(ADD).map(function(k){var r=X.pick(C[k],null);return r?[ADD[k].n,ADD[k].s,fmt(r.q)+' '+ADD[k].u,X.PEOPLE[r.by],+k]:null}).filter(Boolean)}
@@ -225,6 +225,8 @@ document.addEventListener('submit',async function(e){e.preventDefault();var f=e.
  if(f.classList.contains('oth')){var z=[].map.call(f.querySelectorAll('input'),function(i){return X.num(i.value)});if(z.some(function(i){return i==null}))return toast(z.length>1?'Write both numbers. Use 0 if there is none.':'Write a number.',1);answer(+f.closest('section').dataset.x,z[0],z[1])}
 });
 function after(){var s=window.AFTER;if(s)s()}
+// An iPhone home screen icon opens the address it was saved from, key included; a manifest would drop the key there.
+if(!/iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform))){var mf=document.createElement('link');mf.rel='manifest';mf.href='app.webmanifest';document.head.appendChild(mf)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 start();
 })();

@@ -1,6 +1,6 @@
 /* Simple drawings, used only when there is no photo. draw(shape, color) -> svg text */
 (function(r){'use strict';
-var C={grey:['#3f4752','#77818f','#a9b2bd'],white:['#9aa5b3','#eef1f5','#ffffff'],sand:['#6d7680','#c3cad1','#e6eaee'],green:['#1c6b45','#3fa673','#86d0a9'],brass:['#8a6414','#d9a73a','#f4d98b'],blue:['#1d4b91','#3f7fd6','#9cc1f1'],steel:['#5b6674','#b9c2cd','#eef1f4'],dark:['#1f2630','#4a5563','#8b96a5']};
+var C={red:['#8c1d18','#d9473f','#f3a39d'],yellow:['#8a6a08','#f2c81e','#fbe88a'],orange:['#9a3d08','#f0761d','#fbc08f'],grey:['#3f4752','#77818f','#a9b2bd'],white:['#9aa5b3','#eef1f5','#ffffff'],sand:['#6d7680','#c3cad1','#e6eaee'],green:['#1c6b45','#3fa673','#86d0a9'],brass:['#8a6414','#d9a73a','#f4d98b'],blue:['#1d4b91','#3f7fd6','#9cc1f1'],steel:['#5b6674','#b9c2cd','#eef1f4'],dark:['#1f2630','#4a5563','#8b96a5']};
 function P(c,d,w){w=w||17;return '<g fill="none" stroke-linejoin="round"><path d="'+d+'" stroke="'+c[0]+'" stroke-width="'+(w+3)+'"/><path d="'+d+'" stroke="'+c[1]+'" stroke-width="'+w+'"/><path d="'+d+'" stroke="'+c[2]+'" stroke-width="'+Math.max(2,w*.2)+'" opacity=".85"/></g>'}
 function R(c,x,y,w,h,q,f){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(q==null?2:q)+'" fill="'+(f||c[1])+'" stroke="'+c[0]+'" stroke-width="1.5"/>'}
 function O(c,x,y,a,f){return '<circle cx="'+x+'" cy="'+y+'" r="'+a+'" fill="'+(f||c[1])+'" stroke="'+c[0]+'" stroke-width="1.5"/>'}
@@ -69,7 +69,14 @@ var S={
  wheel:function(c){return R(c,14,6,36,7,1)+'<path d="M20 13L28 40H36L44 13Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5"/>'+O(c,32,42,17,c[0])+O(c,32,42,10,c[2])+O(c,32,42,3,'#fff')},
  fan:function(c){return O(c,32,32,26,'#fff')+[0,90,180,270].map(function(a){return '<path d="M32 32Q22 22 32 9Q44 16 32 32Z" transform="rotate('+a+' 32 32)" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.2"/>'}).join('')+O(c,32,32,4)},
  bracket:function(c){return '<path d="M10 8H20V44H56V54H10Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5" stroke-linejoin="round"/>'+O(c,15,18,2.2,'#fff')+O(c,15,32,2.2,'#fff')+O(c,32,49,2.2,'#fff')+O(c,46,49,2.2,'#fff')},
- sheet:function(c){return '<path d="M12 10H44L54 20V54H12Z" fill="'+c[2]+'" stroke="'+c[0]+'" stroke-width="1.5" stroke-linejoin="round"/><path d="M44 10V20H54Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5"/>'+L(c,'M20 30H46M20 38H46M20 46H46',1.2)}
+ sheet:function(c){return '<path d="M12 10H44L54 20V54H12Z" fill="'+c[2]+'" stroke="'+c[0]+'" stroke-width="1.5" stroke-linejoin="round"/><path d="M44 10V20H54Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5"/>'+L(c,'M20 30H46M20 38H46M20 46H46',1.2)},
+ shoe:function(c){return '<path d="M12 12H30V28Q34 34 46 36Q56 38 56 46V50H12Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 50H57V55H10Z" fill="'+c[0]+'"/>'+L(c,'M30 20H24M31 27H25M36 32L32 37',1.5)},
+ glove:function(c){return '<path d="M20 56V38L10 28Q8 24 12 22Q15 21 18 25L22 29V13Q22 9 25.5 9Q29 9 29 13V11Q29 7 32.5 7Q36 7 36 11V13Q36 10 39.5 10Q43 10 43 14V19Q43 16 46 16Q49 16 49 20V40L45 46V56Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5" stroke-linejoin="round"/>'+L(c,'M29 13V28M36 13V28M43 19V29M20 49H45',1.3)},
+ jacket:function(c){return '<path d="M24 9L32 15L40 9L52 15L58 34L49 37L47 29V55H17V29L15 37L6 34L12 15Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5" stroke-linejoin="round"/><path d="M17 37H47V42H17Z" fill="#fff" stroke="'+c[0]+'" stroke-width="1"/>'+L(c,'M32 15V55',1.5)},
+ helmet:function(c){return '<path d="M12 40Q12 16 32 16Q52 16 52 40Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5"/><path d="M6 40H58Q58 47 50 47H14Q6 47 6 40Z" fill="'+c[2]+'" stroke="'+c[0]+'" stroke-width="1.5"/>'+L(c,'M27 17V34M37 17V34',1.5)},
+ goggles:function(c){return '<path d="M7 24H57V34Q56 44 46 44Q37 44 34 34H30Q27 44 18 44Q8 44 7 34Z" fill="'+c[2]+'" stroke="'+c[0]+'" stroke-width="2" stroke-linejoin="round"/>'+L(c,'M7 27L3 20M57 27L61 20M14 30L20 37M42 30L48 37',1.5)},
+ mask:function(c){return '<path d="M14 24Q32 10 50 24V40Q32 56 14 40Z" fill="'+c[2]+'" stroke="'+c[0]+'" stroke-width="1.5"/>'+L(c,'M14 26Q4 26 6 34Q8 38 14 38M50 26Q60 26 58 34Q56 38 50 38M19 27Q32 20 45 27M19 34H45M19 40Q32 46 45 40',1.4)},
+ cone:function(c){return '<path d="M27 10H37L48 50H16Z" fill="#f97316" stroke="'+c[0]+'" stroke-width="1.5" stroke-linejoin="round"/><path d="M23.5 23H40.5L43 33H21Z" fill="#fff"/><path d="M8 50H56V55H8Z" fill="'+c[0]+'"/>'}
 };
 r.draw=function(s,c){return '<svg viewBox="0 0 64 64" aria-hidden="true">'+(S[s]||S.box)(C[c]||C.steel)+'</svg>'};
 })(typeof window==='undefined'?globalThis:window);
