@@ -1,0 +1,6 @@
+/* Works without internet after the first visit: newest files when online, saved copy when not. */
+var C='aq-new-stock-1',F=['./','app.css','app.js','core.js','draw.js','xlsx.js','data/items.bin','icon-192.png'].concat(['braided-hose','level-hose','clear-hose','brass-tank-connector','brass-float-valve','sgs-hose-connector','sgs-tap-adaptor','kapusi-k0230'].map(function(x){return 'img/'+x+'.webp'}));
+self.addEventListener('install',function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(F)}).then(function(){return self.skipWaiting()}))});
+self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x.indexOf('aq-new-stock-')===0&&x!==C}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
+self.addEventListener('fetch',function(e){if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
+ e.respondWith(fetch(e.request).then(function(r){if(r.ok){var c=r.clone();e.waitUntil(caches.open(C).then(function(k){return k.put(e.request,c)}))}return r}).catch(function(){return caches.match(e.request,{ignoreSearch:true}).then(function(r){return r||Response.error()})}))});
