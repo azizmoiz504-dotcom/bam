@@ -214,7 +214,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet()
 document.addEventListener('submit',async function(e){e.preventDefault();var f=e.target;
  if(f.id==='pwf'){var m=$('pwm'),b=f.querySelector('button');if(b.disabled)return;b.disabled=true;m.textContent='Checking…';var pw=$('pwi').value.trim(),k0=X.unb(K),z=get('ak',null),g=pw?await SY.login(pw):{wrong:1},k=g.key,t='';
   if(!k&&!g.wrong){if(z)try{k=await X.unseal(pw,k0,z)}catch(x){t='Wrong password.'}else t=g.wait?'Too many wrong tries. Wait 15 minutes.':'No connection to the shop PC. Try again in a minute.'}else if(g.wrong)t='Wrong password.';
-  try{if(!k)throw Error(t);await loadAdmin(k,g.key&&!get('mv',0)?await X.adminKey(pw,k0):null);if(g.key){put('ak',await X.seal(pw,k0,k));put('mv',1)}try{sessionStorage.setItem('aqs-ak',X.b64(k))}catch(x){}me=4;put('me',4);F={f:'all',q:''};go({p:'home',msg:V.msg,bad:V.bad},1)}catch(x){b.disabled=false;m.textContent=t||'No internet. Try again.';$('pwi').select()}return}
+  try{if(!k)throw Error(t);try{await loadAdmin(k,g.key&&!get('mv',0)?await X.adminKey(pw,k0):null)}catch(x){if(x.message!=='net'&&!(x instanceof TypeError)){t='The app was updated. Close this page and open it again.';newer(1)}throw x}if(g.key){put('ak',await X.seal(pw,k0,k));put('mv',1)}try{sessionStorage.setItem('aqs-ak',X.b64(k))}catch(x){}me=4;put('me',4);F={f:'all',q:''};go({p:'home',msg:V.msg,bad:V.bad},1)}catch(x){b.disabled=false;m.textContent=t||'No internet. Try again.';$('pwi').select()}return}
  if(f.id==='addf'){var n=$('an').value.trim(),s=$('as').value.trim(),q=X.num($('aq').value);if(!n||q==null){$('am').textContent=!n?'Write the name.':'Write the number.';return}var u=$('au').value;if(u==='dozen'){q=X.r2(q*12);u='pcs'}var id=X.fid('+'+X.norm(n)+'|'+X.norm(s)+'|'+u);var oa=ADD[id];if(!oa||oa.x){ADD[id]={n:n,s:s,u:u,t:Math.max(SY.now(),oa?(oa.t||1)+1:0)};put('add',ADD)}write({id:id},q);closeSheet();F.q='';draw1();toast('Added: '+n+', '+fmt(q)+' '+u);return}
  if(f.id==='fin'){var v=X.num($('fi').value),d=+f.dataset.id;if($('fi').value.trim()===''){if(C[d]&&C[d][4])decide(d,null)}else if(v==null)return toast('Write a number.',1);else decide(d,v);closeSheet();draw1();return}
  if(f.classList.contains('oth')){var z=[].map.call(f.querySelectorAll('input'),function(i){return X.num(i.value)});if(z.some(function(i){return i==null}))return toast(z.length>1?'Write both numbers. Use 0 if there is none.':'Write a number.',1);answer(+f.closest('section').dataset.x,z[0],z[1])}
@@ -249,6 +249,10 @@ addEventListener('storage',function(e){if(e.key==='aqs-C'||e.key==='aqs-add')rej
 function after(){var s=window.AFTER;if(s)s()}
 // An iPhone home screen icon opens the address it was saved from, key included; a manifest would drop the key there.
 if(!/iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform))){var mf=document.createElement('link');mf.rel='manifest';mf.href='app.webmanifest';document.head.appendChild(mf)}
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+// a page left open must not stay on an old version: look now and then, and load the new one when nobody is typing
+var VER=(document.querySelector('script[src*="app.js"]')||{src:''}).src.split('v=')[1],seenV=Date.now();
+async function newer(now){if(!now&&(Date.now()-seenV<6e5||document.visibilityState!=='visible'))return;seenV=Date.now();try{var h=await(await fetch('./',{cache:'no-store'})).text(),m=/app\.js\?v=(\d+)/.exec(h);if(m&&m[1]!==VER&&(now||!typing()))location.reload()}catch(e){}}
+document.addEventListener('visibilitychange',function(){newer()});setInterval(function(){newer()},6e4);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(function(){});
 start();
 })();
