@@ -1,6 +1,6 @@
 /* Simple drawings, used only when there is no photo. draw(shape, color) -> svg text */
 (function(r){'use strict';
-var C={grey:['#3f4752','#77818f','#a9b2bd'],white:['#9aa5b3','#eef1f5','#ffffff'],sand:['#6d7680','#c3cad1','#e6eaee'],green:['#1c6b45','#3fa673','#86d0a9'],brass:['#8a6414','#d9a73a','#f4d98b'],blue:['#1d4b91','#3f7fd6','#9cc1f1'],steel:['#5b6674','#b9c2cd','#eef1f4']};
+var C={grey:['#3f4752','#77818f','#a9b2bd'],white:['#9aa5b3','#eef1f5','#ffffff'],sand:['#6d7680','#c3cad1','#e6eaee'],green:['#1c6b45','#3fa673','#86d0a9'],brass:['#8a6414','#d9a73a','#f4d98b'],blue:['#1d4b91','#3f7fd6','#9cc1f1'],steel:['#5b6674','#b9c2cd','#eef1f4'],dark:['#1f2630','#4a5563','#8b96a5']};
 function P(c,d,w){w=w||17;return '<g fill="none" stroke-linejoin="round"><path d="'+d+'" stroke="'+c[0]+'" stroke-width="'+(w+3)+'"/><path d="'+d+'" stroke="'+c[1]+'" stroke-width="'+w+'"/><path d="'+d+'" stroke="'+c[2]+'" stroke-width="'+Math.max(2,w*.2)+'" opacity=".85"/></g>'}
 function R(c,x,y,w,h,q,f){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(q==null?2:q)+'" fill="'+(f||c[1])+'" stroke="'+c[0]+'" stroke-width="1.5"/>'}
 function O(c,x,y,a,f){return '<circle cx="'+x+'" cy="'+y+'" r="'+a+'" fill="'+(f||c[1])+'" stroke="'+c[0]+'" stroke-width="1.5"/>'}
@@ -41,6 +41,35 @@ var S={
  ring:function(c){return O(c,32,32,24)+O(c,32,32,12,'#fff')},
  tool:function(c){return P(c,'M8 52L34 28',8)+P(c,'M20 58L40 34',8)+O(c,42,22,13)+O(c,46,18,6,'#fff')},
  box:function(c){return '<path d="M8 20L32 9L56 20V46L32 57L8 46Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5" stroke-linejoin="round"/>'+L(c,'M8 20L32 31L56 20M32 31V57',1.5)}
+ ,bolt:function(c){return P(c,'M30 32H58',12)+'<path d="M10 22L18 14H26V50H18L10 42Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5"/>'+L(c,'M38 25L35 39M44 25L41 39M50 25L47 39M56 25L53 39',1.5)},
+ allen:function(c){return P(c,'M26 32H58',12)+R(c,8,18,18,28,4)+'<path d="M14 27L20 27L23 32L20 37L14 37L11 32Z" fill="'+c[0]+'"/>'+L(c,'M36 25L33 39M42 25L39 39M48 25L45 39M54 25L51 39',1.5)},
+ screw:function(c){return '<path d="M10 16H20L26 27H48L58 32L48 37H26L20 48H10Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5" stroke-linejoin="round"/>'+L(c,'M32 26L29 38M38 26L35 38M44 26L41 38M50 28L48 37',1.8)},
+ nut:function(c){return '<path d="M20 11H44L56 32L44 53H20L8 32Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5"/>'+O(c,32,32,12,'#fff')+O(c,32,32,9.5,'#fff')},
+ nail:function(c){return P(c,'M18 18L54 54',5)+P(c,'M12 24L24 12',5)},
+ rod:function(c){return P(c,'M8 56L56 8',9)+L(c,'M14 44L22 50M20 38L28 44M26 32L34 38M32 26L40 32M38 20L46 26M44 14L52 20',1.6)},
+ hook:function(c){return '<g fill="none" stroke-linecap="round"><path d="M32 22V32Q46 34 44 46Q40 58 28 55Q20 52 20 44" stroke="'+c[0]+'" stroke-width="8"/><path d="M32 22V32Q46 34 44 46Q40 58 28 55Q20 52 20 44" stroke="'+c[1]+'" stroke-width="5"/></g><circle cx="32" cy="14" r="8" fill="#fff" stroke="'+c[0]+'" stroke-width="5"/>'},
+ drill:function(c){return P(c,'M8 56L22 42',9)+'<path d="M19 37L50 6L58 6L58 14L27 45Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5"/>'+L(c,'M26 32Q32 34 33 39M34 24Q40 26 41 31M42 16Q48 18 49 23',2)},
+ coil:function(c){return [22,17,12].map(function(a){return '<circle cx="32" cy="32" r="'+a+'" fill="none" stroke="'+(a===17?c[1]:c[0])+'" stroke-width="5"/>'}).join('')+P(c,'M50 44L58 56',4)},
+ disc:function(c){return O(c,32,32,25)+O(c,32,32,18,c[2])+O(c,32,32,5,'#fff')},
+ can:function(c){return R(c,13,18,38,38,3)+'<ellipse cx="32" cy="18" rx="19" ry="5.5" fill="'+c[2]+'" stroke="'+c[0]+'" stroke-width="1.5"/>'+L(c,'M13 20Q32 -8 51 20',1.8)+R(c,13,30,38,14,0,'#fff')},
+ tape:function(c){return O(c,30,30,23)+O(c,30,30,12,'#fff')+P(c,'M34 53H58',4)},
+ hinge:function(c){return R(c,8,12,20,40,2)+R(c,36,12,20,40,2)+R(c,28,10,8,44,3,c[2])+[20,32,44].map(function(y){return O(c,18,y,2.4,'#fff')+O(c,46,y,2.4,'#fff')}).join('')},
+ lock:function(c){return L(c,'M20 30V20a12 12 0 0 1 24 0V30',5)+R(c,13,29,38,27,5)+O(c,32,40,4,c[0])+L(c,'M32 42V49',3)},
+ handle:function(c){return R(c,10,14,12,36,4)+O(c,16,24,3,'#fff')+P(c,'M16 32H56',8)},
+ spanner:function(c){return P(c,'M20 44L44 20',9)+O(c,47,17,11)+'<path d="M47 17L60 4" stroke="#fff" stroke-width="9"/>'+O(c,16,48,10)+O(c,16,48,4.5,'#fff')},
+ plier:function(c){return P(c,'M26 30L14 58',7)+P(c,'M38 30L50 58',7)+'<path d="M32 4Q20 14 24 28L32 36L40 28Q44 14 32 4Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5"/>'+L(c,'M32 6V26',1.5)+O(c,32,30,3.5,'#fff')},
+ driver:function(c){return P(c,'M30 34L56 8',4)+P(c,'M10 54L30 34',13)},
+ hammer:function(c){return P(c,'M30 24V58',7)+'<path d="M10 12H42Q54 12 56 22H42V26H10Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5"/>'},
+ brush:function(c){return P(c,'M32 5V26',8)+R(c,16,26,32,9,2)+'<path d="M17 35H47L49 58H15Z" fill="#e8c98e" stroke="'+c[0]+'" stroke-width="1.5"/>'+L(c,'M25 38L24 56M32 38V56M39 38L40 56',1.2)},
+ drillm:function(c){return '<path d="M14 16H44V30H36L40 50H24L26 30H14Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5" stroke-linejoin="round"/>'+R(c,44,19,7,8,1)+L(c,'M51 23H60',3)+R(c,20,50,24,8,2,c[0])},
+ bulb:function(c){return '<path d="M32 6a18 18 0 0 1 10 33V46H22V39A18 18 0 0 1 32 6Z" fill="#ffe9a8" stroke="'+c[0]+'" stroke-width="1.5"/>'+R(c,24,46,16,11,2)},
+ plate:function(c){return R(c,9,9,46,46,5,'#fff')+R(c,22,20,20,24,2,c[2])+L(c,'M22 32H42',1.5)},
+ gauge:function(c){return R(c,27,50,10,10,1)+O(c,32,29,23)+O(c,32,29,18,'#fff')+L(c,'M32 29L42 19M19 35A14 14 0 1 1 45 35',2)},
+ pump:function(c){return R(c,24,20,34,24,4)+O(c,20,32,15)+R(c,14,8,12,12,1)+R(c,10,48,48,6,1)+L(c,'M34 20V44M41 20V44M48 20V44',1.3)},
+ wheel:function(c){return R(c,14,6,36,7,1)+'<path d="M20 13L28 40H36L44 13Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5"/>'+O(c,32,42,17,c[0])+O(c,32,42,10,c[2])+O(c,32,42,3,'#fff')},
+ fan:function(c){return O(c,32,32,26,'#fff')+[0,90,180,270].map(function(a){return '<path d="M32 32Q22 22 32 9Q44 16 32 32Z" transform="rotate('+a+' 32 32)" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.2"/>'}).join('')+O(c,32,32,4)},
+ bracket:function(c){return '<path d="M10 8H20V44H56V54H10Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5" stroke-linejoin="round"/>'+O(c,15,18,2.2,'#fff')+O(c,15,32,2.2,'#fff')+O(c,32,49,2.2,'#fff')+O(c,46,49,2.2,'#fff')},
+ sheet:function(c){return '<path d="M12 10H44L54 20V54H12Z" fill="'+c[2]+'" stroke="'+c[0]+'" stroke-width="1.5" stroke-linejoin="round"/><path d="M44 10V20H54Z" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.5"/>'+L(c,'M20 30H46M20 38H46M20 46H46',1.2)}
 };
 r.draw=function(s,c){return '<svg viewBox="0 0 64 64" aria-hidden="true">'+(S[s]||S.box)(C[c]||C.steel)+'</svg>'};
 })(typeof window==='undefined'?globalThis:window);

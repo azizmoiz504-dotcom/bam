@@ -9,7 +9,9 @@ var fmt=function(n){return n==null?'':String(X.r2(n))},sg=function(n){n=X.r2(n);
 function toast(t,bad){var e=$('toast');e.textContent=t;e.className='on'+(bad?' bad':'');clearTimeout(toast.t);toast.t=setTimeout(function(){e.className=''},bad?6000:3200)}
 function when(t){return t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true}):''}
 function pic(i,c){return '<span class="pic '+(c||'')+'">'+(i.ph?'<img src="img/'+i.ph+'.webp" alt="" loading="lazy">':draw(i.sh,i.col))+'</span>'}
+function big(n){return String(n).replace(/\B(?=(\d{3})+$)/g,',')}
 function sub(i){return [i.b,i.c].filter(Boolean).join(' · ')}
+function H(i){return i.h||(i.h=X.norm([i.n,i.p,i.s,i.b,i.c].join(' ')))}
 function label(i){return i.p+(i.s?' '+i.s:'')+(sub(i)?' · '+sub(i):'')}
 
 /* ---------- start ---------- */
@@ -20,7 +22,8 @@ async function start(){
  try{var r=await fetch('data/items.bin',{cache:'no-cache'});if(!r.ok)throw 0;var b=await r.arrayBuffer()}catch(e){return lock('No internet. Connect once and open the link again.')}
  try{D=await X.open(X.unb(K),b,'items.bin')}catch(e){return lock('This link is not complete. Open the full link from WhatsApp again.')}
  put('k',K);
- D.items=D.items.map(function(a){var i={id:a[0],n:a[1],p:a[2],s:a[3],b:a[4],c:a[5],g:a[6],sh:a[7],col:a[8],ph:a[9],u:a[10],fl:a[11]};i.h=X.norm([i.n,i.p,i.s,i.b,i.c].join(' '));return IT[i.id]=i});
+ D.items=D.items.map(function(a){var q=D.prods[a[1]],i={id:X.fid(a[0]),n:a[0],p:q[0],s:a[2],b:a[3],c:a[4],g:q[1],sh:q[2],col:q[3],ph:a[7]||q[4],u:a[5],fl:a[6],px:a[1],h:''};(q.l||(q.l=[])).push(i);return IT[i.id]=i});
+ D.gp=D.groups.map(function(){return[]});D.prods.forEach(function(q,x){D.gp[q[1]].push(x)});var z=0;D.gd=[];D.depts=D.depts.map(function(d,x){var l=[];for(var j=0;j<d[1];j++){D.gd[z]=x;l.push(z++)}return{n:d[0],l:l}});
  if(rs.length)receive(rs);
  history.replaceState({p:'home'},'','#k='+K);
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
@@ -33,10 +36,12 @@ function receive(rs){var n=0,bad=0,who={};rs.forEach(function(s){try{var m=X.unp
  put('C',C);put('add',ADD);var w=Object.keys(who).map(function(p){return X.PEOPLE[p]}).join(', ');
  V.msg=bad?'A count link was cut off and could not be read. Ask for it to be sent again.':n?n+' new '+(n===1?'count':'counts')+' received from '+w+'.':w?'These counts from '+w+' were already here.':'No count link found.';V.bad=!!bad}
 async function loadAdmin(key){var r=await fetch('data/admin.bin',{cache:'no-cache'});if(!r.ok)throw Error('net');A=await X.open(key,await r.arrayBuffer(),'admin.bin')}
-function go(v,rep){ed=null;V=v;history[rep?'replaceState':'pushState'](v,'','#k='+K);draw1();scrollTo(0,0)}
-addEventListener('popstate',function(e){if(!D)return;closeSheet();ed=null;V=e.state||{p:'home'};draw1()});
+function keep(){var v=Object.assign({},V,{q:F.q,y:scrollY});delete v.out;history.replaceState(v,'','#k='+K)}
+function go(v,rep){ed=null;if(!rep){closeStrip();keep()}V=v;F.q='';history[rep?'replaceState':'pushState'](v,'','#k='+K);draw1();scrollTo(0,0)}
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+addEventListener('popstate',function(e){if(!D)return;closeSheet();ed=null;V=e.state||{p:'home'};F.q=V.q||'';draw1();scrollTo(0,V.y||0)});
 addEventListener('hashchange',function(){var rs=X.links(location.hash);if(D&&rs.length){receive(rs);history.replaceState(V,'','#k='+K);draw1()}});
-function draw1(){document.body.className=me===4&&A?'admin':'';app.innerHTML=!me?who():me===4?admin():V.p==='g'?group():V.p==='p'?product():V.p==='left'||V.p==='again'||V.p==='mine'?lists():home();after()}
+function draw1(){document.body.className=me===4&&A?'admin':'';app.innerHTML=!me?who():me===4?admin():V.p==='d'?dept():V.p==='g'?group():V.p==='p'?product():V.p==='again'||V.p==='mine'?lists():home();after()}
 function banner(){if(!V.msg)return '';var m='<div class="note'+(V.bad?' bad':'')+'">'+E(V.msg)+'</div>';return m}
 
 /* ---------- who ---------- */
@@ -47,33 +52,52 @@ var LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1
 /* ---------- staff ---------- */
 function mine(i){var c=C[i.id];return c&&c[me]&&c[me].q!=null?c[me]:null}
 function others(i){var c=C[i.id]||{};return [1,2,3].filter(function(p){return p!==me&&c[p]&&c[p].q!=null})}
-function done(i){return mine(i)||others(i).length||(i.fl&1&&!(i.fl&2))}
+function done(i){return !!(mine(i)||others(i).length||(i.fl&1&&!(i.fl&2)))}
+// what is still to do: everything that should be on the shelf, and everything marked "count again"
+function todo(i){return !!(i.fl&6)&&!done(i)}
+function left(l){var n=0;l.forEach(function(i){if(todo(i))n++});return n}
+function gi(g){var l=[];D.gp[g].forEach(function(x){l=l.concat(D.prods[x].l)});return l}
+function face(x){var q=D.prods[x];return{ph:q[4],sh:q[2],col:q[3]}}
+function gface(g){var l=D.gp[g],x=l.find(function(x){return D.prods[x][4]});return face(x===undefined?l[Math.floor(l.length/3)]:x)}
 function allItems(){return D.items.concat(Object.keys(ADD).map(function(k){return addItem(+k)}))}
 function addItem(k){var a=ADD[k];return{id:k,n:a.n,p:a.n,s:a.s,b:'',c:'',g:-1,sh:'box',col:'steel',ph:'',u:a.u,fl:0,add:1,h:X.norm(a.n+' '+a.s)}}
 function unsent(){var o=[];Object.keys(C).forEach(function(k){var r=C[k][me];if(r&&!(SENT[me+':'+k]>=r.t))o.push({p:me,id:+k,q:r.q,t:r.t})});return o}
 function head(t,s,back){return '<header>'+(back?'<button class="ic" data-a="back" aria-label="Back">'+BACK+'</button>':'')+'<div><h1>'+E(t)+'</h1>'+(s?'<p>'+s+'</p>':'')+'</div>'+(back?'':'<button class="chip" data-a="switch">'+E(X.PEOPLE[me])+' ▾</button>')+'</header>'}
-function searchBox(){return '<div class="search"><input id="q" type="search" placeholder="Search, like: elbow 1 1/2" autocomplete="off" autocorrect="off" spellcheck="false" value="'+E(F.q)+'" aria-label="Search products"></div>'}
 function sendbar(){var n=unsent().length;return n?'<div class="send"><button data-a="send">Send '+n+' '+(n===1?'count':'counts')+' to Admin</button></div>':''}
-function home(){var left=D.items.filter(function(i){return !done(i)}).length,ag=D.items.filter(function(i){return i.fl&2&&!mine(i)&&!others(i).length}).length,my=allItems().filter(mine).length,n=D.items.length;
- return '<main>'+head('Al Quoz Stock')+banner()+searchBox()+'<div id="res">'+(F.q?results():'')+'</div><div id="hm" '+(F.q?'hidden':'')+'>'+
- '<div class="prog"><div><b>'+(n-left)+'</b> of '+n+' counted</div><span><i style="width:'+((n-left)/n*100).toFixed(1)+'%"></i></span></div>'+
- '<div class="three"><button data-a="open" data-v="left"><b>'+left+'</b>Not counted</button><button data-a="open" data-v="again" class="'+(ag?'warn':'')+'"><b>'+ag+'</b>Count again</button><button data-a="open" data-v="mine"><b>'+my+'</b>My counts</button></div>'+
- '<div class="groups">'+D.groups.map(function(g,x){var l=D.items.filter(function(i){return i.g===x}),f=l.find(function(i){return i.ph})||l[Math.floor(l.length/3)],r=l.filter(function(i){return !done(i)}).length;return '<button data-a="group" data-v="'+x+'">'+pic(f)+'<b>'+E(g)+'</b><small>'+(r?r+' left':'Done')+'</small></button>'}).join('')+'</div>'+
- '<button class="wide" data-a="addp">+ Add a product that is not in the list</button></div></main>'+sendbar()}
-function results(){var l=allItems().filter(function(i){return X.find(i.h,F.q)});return l.length?'<div class="list">'+l.slice(0,60).map(function(i){return row(i,1)}).join('')+'</div>'+(l.length>60?'<p class="mut c">'+(l.length-60)+' more. Type the size too.</p>':''):'<p class="mut c">Nothing found.</p><button class="wide" data-a="addp">+ Add it as a new product</button>'}
-function group(){var m={},o=[];D.items.forEach(function(i){if(i.g===V.g){if(!m[i.p]){m[i.p]=[];o.push(i.p)}m[i.p].push(i)}});
- return '<main>'+head(D.groups[V.g],'',1)+'<div class="list">'+o.map(function(p){var l=m[p],r=l.filter(function(i){return !done(i)}).length;return l.length===1?row(l[0],1):'<button class="prod" data-a="prod" data-v="'+E(p)+'">'+pic(l.find(function(i){return i.ph})||l[0])+'<span><b>'+E(p)+'</b><small>'+l.length+' sizes</small></span><em class="'+(r?'':'ok')+'">'+(r?r+' left':'Done')+'</em></button>'}).join('')+'</div></main>'+sendbar()}
-function product(){var l=D.items.filter(function(i){return i.g===V.g&&i.p===V.n});return '<main>'+head(V.n,'Type the number next to each size',1)+'<div class="bigpic">'+pic(l[0])+(l[0].ph?'':'<small>Drawing, no photo yet</small>')+'</div><div class="list sizes">'+l.map(function(i){return row(i)}).join('')+'</div></main>'+sendbar()}
-function lists(){var t={left:'Not counted',again:'Count again',mine:'My counts'}[V.p],l=allItems().filter(V.p==='left'?function(i){return !i.add&&!done(i)}:V.p==='again'?function(i){return i.fl&2}:mine);
+function searchBox(t){return '<div class="search"><input id="q" type="search" placeholder="'+E(t||'Search, like: elbow 1 1/2')+'" autocomplete="off" autocorrect="off" spellcheck="false" value="'+E(F.q)+'" aria-label="Search products"></div>'}
+function tiles(l){return '<div class="groups">'+l.map(function(t){return '<button data-a="'+t.a+'" data-v="'+t.v+'">'+pic(t.f)+'<b>'+E(t.n)+'</b><small class="'+(t.r||!t.y?'':'ok')+'">'+(t.r?big(t.r)+' to count':t.y?'Done':'None in Tally')+'</small></button>'}).join('')+'</div>'}
+function body(h,t){return searchBox(t)+'<div id="res">'+(F.q.trim()?results():'')+'</div><div id="hm" '+(F.q.trim()?'hidden':'')+'>'+h+'</div>'}
+function home(){var all=0,dn=0,ag=0;D.items.forEach(function(i){var d=done(i);if(d||i.fl&6)all++;if(d)dn++;if(i.fl&2&&!d)ag++});var my=allItems().filter(mine).length;
+ return '<main>'+head('Al Quoz Stock')+banner()+body('<div class="prog"><div><b>'+big(dn)+'</b> of '+big(all)+' counted</div><span><i style="width:'+(dn/all*100).toFixed(1)+'%"></i></span></div>'+
+ '<div class="three two2"><button data-a="open" data-v="again" class="'+(ag?'warn':'')+'"><b>'+ag+'</b>Count again</button><button data-a="open" data-v="mine"><b>'+my+'</b>My counts</button></div>'+
+ tiles(D.depts.map(function(d,x){return{a:'dept',v:x,n:d.n,f:gface(d.l.find(function(g){return gface(g).ph})||d.l[0]),r:d.l.reduce(function(a,g){return a+left(gi(g))},0),y:d.l.some(function(g){return gi(g).some(done)})}}))+
+ '<button class="wide" data-a="addp">+ Add a product that is not in the list</button>')+'</main>'+sendbar()}
+function dept(){var d=D.depts[V.d];return '<main>'+head(d.n,'',1)+body(tiles(d.l.map(function(g){return{a:'group',v:g,n:D.groups[g],f:gface(g),r:left(gi(g)),y:gi(g).some(done)}})),'Search in '+d.n)+'</main>'+sendbar()}
+function pbtn(x,n){var q=D.prods[x],r=left(q.l);return '<button class="prod" data-a="prod" data-v="'+x+'">'+pic(face(x))+'<span><b>'+E(q[0])+'</b><small>'+(n&&n<q.l.length?n+' of ':'')+q.l.length+' sizes</small></span><em class="'+(r||!q.l.some(done)?'':'ok')+'">'+(r?r+' to count':q.l.some(done)?'Done':'None in Tally')+'</em></button>'}
+function results(){var w=X.words(F.q),l=allItems().filter(function(i){return(V.p==='home'||!i.add&&(V.p==='g'?i.g===V.g:D.gd[i.g]===V.d))&&X.find(H(i),w)});
+ if(!l.length)return '<p class="mut c">Nothing found'+(V.p==='home'?'':' here')+'.</p>'+(V.p==='home'?'<button class="wide" data-a="addp">+ Add it as a new product</button>':'');
+ if(l.length<=25)return '<div class="list">'+l.map(function(i){return row(i,1)}).join('')+'</div>';
+ var m={},o=[];l.forEach(function(i){var k=i.add?'a'+i.id:i.px;if(!m[k]){m[k]=[];o.push(k)}m[k].push(i)});
+ return '<div class="list">'+o.slice(0,60).map(function(k){return m[k].length===1?row(m[k][0],1):pbtn(k,m[k].length)}).join('')+'</div>'+(o.length>60?'<p class="mut c">'+(o.length-60)+' more. Type the size too.</p>':'')}
+function group(){return '<main>'+head(D.groups[V.g],'',1)+body('<div class="list">'+D.gp[V.g].map(function(x){var l=D.prods[x].l;return l.length===1?row(l[0],1):pbtn(x)}).join('')+'</div>','Search in '+D.groups[V.g])+'</main>'+sendbar()}
+/* sizes of one product under headings: by brand or colour when there is one, else a long list of bolts by M6, M8, ... */
+function parts(l){var v={},n=0;l.forEach(function(i){if(!v[i.b]){v[i.b]=1;n++}});
+ var byB=n>1&&l.length/n>=1.5,f=function(i){return /^(#?M?[\d.½¼¾⅜⅝⅛⅞]+(?:"| mm)?) x /.exec(i.s)},byS=!byB&&l.length>20&&l.filter(f).length>l.length*.8,o=[],m={};
+ l.forEach(function(i){var k=byB?i.b||(l.some(function(z){return z.b==='Cosmoplast'})?'Plain':'No name'):byS?(f(i)||['','Other'])[1]:'';if(!m[k]){m[k]=[];o.push(k)}m[k].push(i)});
+ return{by:byB?'b':byS?'s':'',l:o.map(function(k){return[k,m[k]]})}}
+function product(){var q=D.prods[V.n],l=q.l,P=parts(l),h=P.l.length>1;return '<main>'+head(q[0],'Type the number next to each size',1)+'<div class="bigpic">'+pic(face(V.n))+(q[4]?'':'<small>Drawing, no photo yet</small>')+'</div>'+
+ (h&&l.length>12?'<div class="jump">'+P.l.map(function(p,x){return '<button data-a="jump" data-v="'+x+'">'+E(p[0])+'</button>'}).join('')+'</div>':'')+
+ '<div class="list sizes">'+P.l.map(function(p,x){return(h?'<h2 id="h'+x+'">'+E(p[0])+'</h2>':'')+p[1].map(function(i){return row(i,0,P.by==='b')}).join('')}).join('')+'</div></main>'+sendbar()}
+function lists(){var t={again:'Count again',mine:'My counts'}[V.p],l=allItems().filter(V.p==='again'?function(i){return i.fl&2}:mine);
  if(V.p==='mine')l.sort(function(a,b){return mine(b).t-mine(a).t});var g=-9;
- return '<main>'+head(t,V.p==='again'?'The count book is not clear for these. Count them on the shelf.':l.length+' products',1)+(l.length?'<div class="list">'+l.map(function(i){var h=V.p!=='mine'&&i.g!==g?'<h2>'+E(D.groups[g=i.g])+'</h2>':'';return h+row(i,1)}).join('')+'</div>':'<p class="mut c">Nothing here.</p>')+(V.p==='mine'&&l.length?'<button class="wide" data-a="resend">Send all my counts again</button>':'')+'</main>'+sendbar()}
-function state(i){var m=mine(i),o=others(i);return m?'<em class="ok">'+(SENT[me+':'+i.id]>=m.t?'Sent':'Saved')+'</em>':o.length?'<em class="ok">'+E(X.PEOPLE[o[0]])+': '+fmt(C[i.id][o[0]].q)+'</em>':i.fl&2?'<em class="wn">Count again</em>':i.fl&1?'<em>In the count book</em>':i.add?'<em>New product</em>':''}
-function row(i,full){var m=mine(i),s=sub(i);return '<div class="row'+(m?' has':'')+'" data-id="'+i.id+'">'+(full?pic(i):'')+'<label for="n'+i.id+'"><b>'+E(full?i.p:i.s||i.p)+'</b>'+(full&&i.s?'<strong>'+E(i.s)+'</strong>':'')+(s?'<small>'+E(s)+'</small>':'')+'<span class="st">'+state(i)+'</span></label><span class="num"><input id="n'+i.id+'" data-n inputmode="decimal" enterkeyhint="next" autocomplete="off" value="'+(m?fmt(m.q):'')+'" aria-label="'+E(label(i))+', number in '+E(i.u)+'"><small>'+E(i.u)+'</small></span><div class="strip" hidden></div></div>'}
+ return '<main>'+head(t,V.p==='again'?'The count book is not clear for these. Count them on the shelf.':l.length+' products',1)+(l.length?'<div class="list">'+l.slice(0,300).map(function(i){var h=V.p!=='mine'&&i.g!==g?'<h2>'+E(D.groups[g=i.g])+'</h2>':'';return h+row(i,1)}).join('')+'</div>'+(l.length>300?'<p class="mut c">The newest 300 are shown.</p>':''):'<p class="mut c">Nothing here.</p>')+(V.p==='mine'&&l.length?'<button class="wide" data-a="resend">Send all my counts again</button>':'')+'</main>'+sendbar()}
+function state(i){var m=mine(i),o=others(i);return m?'<em class="ok">'+(SENT[me+':'+i.id]>=m.t?'Sent':'Saved')+'</em>':o.length?'<em class="ok">'+E(X.PEOPLE[o[0]])+': '+fmt(C[i.id][o[0]].q)+'</em>':i.fl&2?'<em class="wn">Count again</em>':i.fl&1?'<em class="ok">In the count book</em>':i.add?'<em>New product</em>':i.fl&4?'<em>To count</em>':''}
+function row(i,full,inB){var m=mine(i),z=[i.s,i.c,inB?'':i.b].filter(Boolean),t=z.length?z.shift():inB&&i.b||i.p,s=full?sub(i):z.join(' · ');return '<div class="row'+(m?' has':'')+'" data-id="'+i.id+'">'+(full?pic(i):'')+'<label for="n'+i.id+'"><b class="'+(!full&&t.length>14?'sm':'')+'">'+E(full?i.p:t)+'</b>'+(full&&i.s?'<strong>'+E(i.s)+'</strong>':'')+(s?'<small>'+E(s)+'</small>':'')+(i.fl&8?'<small class="nm">'+E(i.n)+'</small>':'')+'<span class="st">'+state(i)+'</span></label><span class="num"><input id="n'+i.id+'" data-n inputmode="decimal" enterkeyhint="next" autocomplete="off" value="'+(m?fmt(m.q):'')+'" aria-label="'+E(label(i))+', number in '+E(i.u)+'"><small>'+E(i.u)+'</small></span><div class="strip" hidden></div></div>'}
 // open the helper strip under the row in use: unit, pack size, add more
 function strip(r,i){var m=mine(i);if(!ed||ed.id!==i.id){ed={id:i.id,base:0,mult:1,kind:'one'}}
  var s=r.querySelector('.strip'),pc=i.u==='pcs'||i.u==='pairs',tot='';if(ed.kind!=='one'||ed.base){var v=X.num(r.querySelector('[data-n]').value),q=m?m.q:null;tot='<p>'+(ed.base?fmt(ed.base)+' + ':'')+(v==null?'…':fmt(v))+(ed.kind!=='one'?' × '+(ed.mult||'?'):'')+' = <b>'+(v==null||!ed.mult?'…':fmt(ed.base+v*ed.mult)+' '+E(i.u))+'</b></p>'}
  function b(k,t){return '<button data-a="unit" data-v="'+k+'" class="'+(ed.kind===k?'on':'')+'">'+t+'</button>'}
- s.innerHTML='<div>'+b('one',i.u==='pcs'?'Pieces':'In '+E(i.u))+(pc?b('dz','Dozen'):'')+b('box',i.u==='m'?'Roll of':'Box of')+(ed.kind==='box'?'<input id="pk" inputmode="decimal" placeholder="?" aria-label="How many in one" value="'+(ed.mult||'')+'">':'')+(m&&!ed.base?'<button data-a="more" class="mo">+ Add more</button>':'')+'</div>'+tot;s.hidden=false}
+ s.innerHTML='<div>'+b('one',i.u==='pcs'?'Pieces':'In '+E(i.u))+(pc?b('dz','Dozen'):'')+b('box',i.u==='m'?'Roll of':'Box of')+(ed.kind==='box'?'<input id="pk" inputmode="decimal" placeholder="?" aria-label="How many in one" value="'+(ed.mult||'')+'">':'')+(m&&!ed.base?'<button data-a="more" class="mo">+ Add more</button>':'')+'</div>'+tot+(i.add||i.fl&8?'':'<small class="nm">'+E(i.n)+'</small>');s.hidden=false}
 function write(i,q){var c=C[i.id]||(C[i.id]={}),o=c[me];if(q==null&&!o)return;if(o&&o.q===q)return;c[me]={q:q,t:Math.max(Date.now(),o?o.t+1000:0)};put('C',C)}
 function typed(r){var i=IT[+r.dataset.id]||addItem(+r.dataset.id),n=r.querySelector('[data-n]'),v=X.num(n.value),bad=n.value.trim()!==''&&v==null;n.classList.toggle('bad',bad);if(bad)return;
  if(ed&&ed.id===i.id&&!ed.mult)v=null;else if(v!=null&&ed&&ed.id===i.id)v=X.r2(ed.base+v*ed.mult);else if(v==null&&ed&&ed.base)v=ed.base;
@@ -95,7 +119,7 @@ function calc(){var R={},open=[];
  A.q.forEach(function(q,x){
   if(q.t==='one'){if(book(q.id)){open.push({q:q,x:x});var r=R[q.id];r.dbt=1;if(q.opts.length>1){r.q=r.d=null;r.txt=q.opts.join(' or ')+'?'}else if(r.q==null){r.q=q.opts[0];r.d=X.r2(r.q-r.t)}}}
   else if(q.t==='pair'){var a=R[q.id],b=R[q.b],ba=book(q.id),bb=book(q.b);if(ba||bb){open.push({q:q,x:x});if(ba&&bb){a.dbt=b.dbt=1;a.q=q.total;a.d=X.r2(q.total-a.t-b.t);a.txt=q.total+' both';a.note='Plain and Cosmoplast counted together: '+q.total+'. Tally has '+a.t+' + '+b.t+'.';b.q=null;b.d=null;b.txt='with plain';b.cnt=1}else{var z=ba?a:b;z.dbt=1;z.q=z.d=null;z.txt='?'}}}
-  else{var ids=Object.keys(q.opts[0].set);if(ids.some(book)){open.push({q:q,x:x});ids.forEach(function(k){if(book(k))R[k].dbt=1})}}});
+  else{var ids=[];q.opts.forEach(function(o){Object.keys(o.set).forEach(function(k){if(ids.indexOf(k)<0)ids.push(k)})});if(!q.opts.some(function(o){return Object.keys(o.set).every(function(k){return !book(k)})})){open.push({q:q,x:x});ids.forEach(function(k){if(book(k))R[k].dbt=1})}}});
  A.eq.forEach(function(e){if(book(e[0])&&book(e[1])){[e[0],e[1]].forEach(function(k){var r=R[k];r.q=r.t;r.d=0;r.eq=1;r.note='Plain and Cosmoplast counted together: '+e[2]+', the same as both Tally lines.'})}});
  D.items.forEach(function(i){var r=R[i.id];if(r.r&&r.r.clash){r.dbt=1;open.unshift({clash:r.r.clash,i:i})}});
  return{R:R,l:D.items.map(function(i){return R[i.id]}),open:open}}
@@ -103,13 +127,23 @@ function isCounted(r){return r.q!=null||!!r.txt}
 var CC=null;
 function admin(){CC=calc();var t=V.t||'list',n=CC.open.length;
  return '<main class="wide"><header><div><h1>Al Quoz Stock</h1><p>Admin</p></div><button class="chip" data-a="menu">More ▾</button></header>'+banner()+'<nav>'+[['list','List'],['doubts','Doubts'+(n?' <i>'+n+'</i>':'')],['extra','Not in Tally'],['tally','Put in Tally']].map(function(x){return '<button data-a="tab" data-v="'+x[0]+'" class="'+(t===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</nav>'+(t==='doubts'?doubts():t==='extra'?extra():t==='tally'?tally():list())+'</main>'}
-var FL={all:['All',function(){return 1}],cnt:['Counted',isCounted],same:['Same',function(r){return r.d===0}],more:['More than Tally',function(r){return r.d>0}],less:['Less than Tally',function(r){return r.d<0}],none:['Not counted',function(r){return !isCounted(r)}]};
-function list(){return '<div class="tiles">'+Object.keys(FL).map(function(k){return '<button data-a="flt" data-v="'+k+'" class="'+k+(F.f===k?' on':'')+'"><b>'+CC.l.filter(FL[k][1]).length+'</b>'+FL[k][0]+'</button>'}).join('')+'</div>'+searchBox()+'<p class="pr">Al Quoz stock, '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})+'. '+FL[F.f][0]+'.</p><div id="tb">'+table()+'</div>'}
-function table(){var g=-1,l=CC.l.filter(FL[F.f][1]).filter(function(r){return !F.q||X.find(r.i.h,F.q)});if(!l.length)return '<p class="mut c">Nothing found.</p>';
- return '<table><thead><tr><th>Product</th><th class="s">Size</th><th class="n">Tally</th><th class="n">Counted</th><th class="n">Diff<span class="lg">erence</span></th></tr></thead><tbody>'+l.map(function(r){var i=r.i,h='';if(i.g!==g){g=i.g;h='<tr class="g"><td colspan="5">'+E(D.groups[g])+'</td></tr>'}
-  return h+'<tr data-a="item" data-v="'+i.id+'" tabindex="0"><td>'+pic(i,'sm')+'<span><b>'+E(i.p)+'</b><strong class="ms">'+E(i.s)+'</strong>'+(sub(i)?'<small>'+E(sub(i))+'</small>':'')+(r.dbt?'<em class="wn">Not sure</em>':'')+'</span></td><td class="s">'+E(i.s)+'</td><td class="n">'+fmt(r.t)+'<small>'+E(i.u)+'</small></td><td class="n">'+(r.txt?'<span class="tx">'+E(r.txt)+'</span>':r.q==null?'<span class="mut">–</span>':fmt(r.q))+'</td><td class="n d '+(r.d>0?'up':r.d<0?'dn':'')+'">'+(r.d==null?'':sg(r.d))+'</td></tr>'}).join('')+'</tbody></table>'}
+var FL={all:['All',function(){return 1}],cnt:['Counted',isCounted],same:['Same',function(r){return r.d===0}],more:['More than Tally',function(r){return r.d>0}],less:['Less than Tally',function(r){return r.d<0}],none:['Still to count',function(r){return !isCounted(r)&&r.t!==0}]};
+function list(){return '<div class="tiles">'+Object.keys(FL).map(function(k){return '<button data-a="flt" data-v="'+k+'" class="'+k+(F.f===k?' on':'')+'"><b>'+big(CC.l.filter(FL[k][1]).length)+'</b>'+FL[k][0]+'</button>'}).join('')+'</div>'+searchBox()+'<p class="pr">Al Quoz stock, '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})+'. '+FL[F.f][0]+'.</p><div id="tb">'+table()+'</div>'}
+function table(all){var w=X.words(F.q),l=CC.l.filter(FL[F.f][1]),b='';if(w.length)l=l.filter(function(r){return X.find(H(r.i),w)});
+ if(!l.length)return '<p class="mut c">Nothing found.</p>';
+ if(V.ag!=null&&!w.length&&!all){l=l.filter(function(r){return r.i.g===V.ag});b='<button class="bk1" data-a="ag">'+BACK+'All groups</button><h2 class="gh">'+E(D.groups[V.ag])+'</h2>';if(!l.length)return b+'<p class="mut c">Nothing here.</p>'}
+ else if(l.length>400&&!all)return index(l);
+ var g=-1,px=-1,cnt={};l.forEach(function(r){cnt[r.i.px]=(cnt[r.i.px]||0)+1});
+ return b+'<table><thead><tr><th>Product and size</th><th class="n">Tally</th><th class="n">Counted</th><th class="n">Diff<span class="lg">erence</span></th></tr></thead><tbody>'+l.map(function(r){var i=r.i,h='',one=cnt[i.px]===1;
+  if(i.g!==g){g=i.g;if(!b)h+='<tr class="g"><td colspan="4">'+E(D.groups[g])+'</td></tr>'}
+  if(!one&&i.px!==px)h+='<tr class="p"><td colspan="4"><div>'+pic(face(i.px),'sm')+'<b>'+E(i.p)+'</b></div></td></tr>';px=i.px;
+  var z=[i.s,i.b,i.c].filter(Boolean),t=z.shift();
+  return h+'<tr data-a="item" data-v="'+i.id+'" tabindex="0" class="'+(one?'':'sz')+'"><td>'+(one?pic(i,'sm')+'<span><b>'+E(i.p)+'</b>'+(i.s?'<strong>'+E(i.s)+'</strong>':'')+(sub(i)?'<small>'+E(sub(i))+'</small>':''):'<span><b>'+E(t||i.n)+'</b>'+(z.length?'<small>'+E(z.join(' · '))+'</small>':''))+(i.fl&8?'<small>Twice in Tally: '+E(i.n)+'</small>':'')+(r.dbt?'<em class="wn">Not sure</em>':'')+'</span></td><td class="n">'+fmt(r.t)+'<small>'+E(i.u)+'</small></td><td class="n">'+(r.txt?'<span class="tx">'+E(r.txt)+'</span>':r.q==null?'<span class="mut">–</span>':fmt(r.q))+'</td><td class="n d '+(r.d>0?'up':r.d<0?'dn':'')+'">'+(r.d==null?'':sg(r.d))+'</td></tr>'}).join('')+'</tbody></table>'}
+// too many lines for one page: show the groups, tap one to open it
+function index(l){var m={};l.forEach(function(r){var x=m[r.i.g]||(m[r.i.g]=[0,0]);x[0]++;if(isCounted(r))x[1]++});
+ return D.depts.map(function(d){var o=d.l.filter(function(g){return m[g]});return o.length?'<div class="list ix"><h2>'+E(d.n)+'</h2>'+o.map(function(g){return '<button class="prod" data-a="ag" data-v="'+g+'">'+pic(gface(g),'sm')+'<span><b>'+E(D.groups[g])+'</b></span><em>'+(F.f==='all'?m[g][1]+' of ':'')+m[g][0]+'</em></button>'}).join('')+'</div>':''}).join('')}
 function item(id){var r=CC.R[id],i=r.i,c=C[id]||{},b=A.book[id];
- sheet('<div class="ih">'+pic(i)+'<div><h2>'+E(i.p)+' '+E(i.s)+'</h2><small>In Tally: '+E(A.exact[id]||i.n)+'</small></div></div><table class="mini"><tr><td>Tally</td><td class="n">'+fmt(r.t)+' '+E(i.u)+'</td></tr>'+(b!==undefined&&b!==null?'<tr><td>Count book</td><td class="n">'+fmt(b)+'</td></tr>':'')+[1,2,3,4].filter(function(p){return c[p]&&c[p].q!=null}).map(function(p){return '<tr><td>'+X.PEOPLE[p]+' <small>'+when(c[p].t)+'</small></td><td class="n">'+fmt(c[p].q)+'</td></tr>'}).join('')+'</table>'+(r.note?'<p class="mut">'+E(r.note)+'</p>':'')+
+ sheet('<div class="ih">'+pic(i)+'<div><h2>'+E(i.p)+' '+E(i.s||sub(i))+'</h2><small>In Tally: '+E(A.exact[id]||i.n)+'</small></div></div><table class="mini"><tr><td>Tally</td><td class="n">'+fmt(r.t)+' '+E(i.u)+'</td></tr>'+(b!==undefined&&b!==null?'<tr><td>Count book</td><td class="n">'+fmt(b)+'</td></tr>':'')+[1,2,3,4].filter(function(p){return c[p]&&c[p].q!=null}).map(function(p){return '<tr><td>'+X.PEOPLE[p]+' <small>'+when(c[p].t)+'</small></td><td class="n">'+fmt(c[p].q)+'</td></tr>'}).join('')+'</table>'+(r.note?'<p class="mut">'+E(r.note)+'</p>':'')+
  '<form id="fin" data-id="'+id+'"><label for="fi">Right number, if it needs changing</label><div><input id="fi" inputmode="decimal" autocomplete="off" value="'+(c[4]&&c[4].q!=null?fmt(c[4].q):'')+'"><button class="main">Save</button></div></form>')}
 function decide(id,q){var c=C[id]||(C[id]={}),s=[1,2,3,4].map(function(p){return c[p]?c[p].t+1000:0});c[4]={q:q,t:Math.max.apply(null,[Date.now()].concat(s))};put('C',C)}
 function doubts(){if(!CC.open.length)return '<p class="mut c">No doubts left.</p>';
@@ -122,7 +156,7 @@ function doubts(){if(!CC.open.length)return '<p class="mut c">No doubts left.</p
 function other(){return '<form class="oth"><label>Other number<input inputmode="decimal" autocomplete="off"></label><button>Save</button></form>'}
 function answer(x,v,w){var o=CC.open[x],q=o.q;if(o.clash)decide(o.i.id,v);else if(q.t==='pick'){var s=q.opts[v].set;Object.keys(s).forEach(function(k){decide(k,s[k])})}else if(q.t==='pair'){decide(q.id,v);decide(q.b,w)}else decide(q.id,v);V.msg='';draw1();toast('Saved. '+(CC.open.length?CC.open.length+' left.':'All doubts settled.'))}
 function addRows(){return Object.keys(ADD).map(function(k){var r=X.pick(C[k],null);return r?[ADD[k].n,ADD[k].s,fmt(r.q)+' '+ADD[k].u,X.PEOPLE[r.by],+k]:null}).filter(Boolean)}
-function extra(){var a=addRows();return '<p class="lead">Counted in the shop, but not in the Tally list you sent. They cannot go into Tally until the item exists there. Send the big product list and these get matched.</p><table><thead><tr><th>Product</th><th>Size</th><th class="n">Counted</th></tr></thead><tbody>'+a.concat(A.extra).map(function(r){return '<tr><td><b>'+E(r[0])+'</b><small>'+E(r[4]?'Added by '+r[3]:r[3])+'</small></td><td>'+E(r[1])+'</td><td class="n">'+E(r[2])+'</td></tr>'}).join('')+'</tbody></table>'}
+function extra(){var a=addRows();return '<p class="lead">Counted in the shop, but not in any of the Tally lists. Make the item in Tally first, then they can go in.</p><table><thead><tr><th>Product</th><th>Size</th><th class="n">Counted</th></tr></thead><tbody>'+a.concat(A.extra).map(function(r){return '<tr><td><b>'+E(r[0])+'</b><small>'+E(r[4]?'Added by '+r[3]:r[3])+'</small></td><td>'+E(r[1])+'</td><td class="n">'+E(r[2])+'</td></tr>'}).join('')+'</tbody></table>'}
 /* what goes to Tally: every settled number. Book numbers equal to Tally are left out; staff counts always go in. */
 function ready(){var o=[],same=0,miss=0;CC.l.forEach(function(r){if(r.dbt){miss++;return}if(r.eq){same++;return}if(!r.r||r.q==null)return;var c=C[r.i.id]||{},st=[1,2,3].filter(function(p){return c[p]&&c[p].q!=null}).map(function(p){return c[p].t}),inBook=A.book[r.i.id]!==undefined;
   var d=st.length?X.day(Math.max.apply(null,st)):r.r.src==='admin'&&!inBook&&!bookDoubt(r.i.id)?X.day(r.r.t):T.date;if(!st.length&&r.d===0){same++;return}
@@ -139,11 +173,13 @@ function excel(){var h=['Product','Size','Brand / code','Name in Tally','Unit','
 
 /* ---------- actions ---------- */
 var ACT={
- me:function(v){me=+v;put('me',me);F.q='';go({p:'home',msg:V.msg,bad:V.bad},1)},
+ me:function(v){me=+v;put('me',me);go({p:'home',msg:V.msg,bad:V.bad},1)},
  pw:function(){V.pw=1;draw1();$('pwi').focus()},
- 'switch':function(){me=0;put('me',0);F.q='';go({p:'home'},1)},
+ 'switch':function(){me=0;put('me',0);go({p:'home'},1)},
  back:function(){if(history.state&&V.p!=='home')history.back();else go({p:'home'},1)},
- group:function(v){go({p:'g',g:+v})},prod:function(v){go({p:'p',g:V.g,n:v})},open:function(v){go({p:v})},
+ dept:function(v){go({p:'d',d:+v})},group:function(v){go({p:'g',g:+v})},prod:function(v){go({p:'p',n:+v})},
+ jump:function(v){var e=$('h'+v);scrollTo({top:e.getBoundingClientRect().top+scrollY-8,behavior:'smooth'})},
+ ag:function(v){if(v===undefined){if(V.pu)history.back();else{V.ag=null;draw1()}}else go({p:'home',t:'list',ag:+v,pu:1})},open:function(v){go({p:v})},
  close:closeSheet,
  unit:function(v,b){var r=b.closest('.row');ed.kind=v;ed.mult=v==='one'?1:v==='dz'?12:0;strip(r,IT[ed.id]||addItem(ed.id));if(v==='box')$('pk').focus();else r.querySelector('[data-n]').focus();typed(r)},
  more:function(v,b){var r=b.closest('.row'),i=IT[ed.id]||addItem(ed.id);ed.base=mine(i).q;ed.kind='one';ed.mult=1;var n=r.querySelector('[data-n]');n.value='';n.focus();strip(r,i)},
@@ -152,12 +188,14 @@ var ACT={
  wa:function(){window.open('https://wa.me/?text='+encodeURIComponent(V.out.text),'_blank','noopener');sent();closeSheet();draw1()},
  copy:function(){var t=V.out.text;function ok(){sent();closeSheet();draw1();toast('Copied. Paste it in WhatsApp.')}function old(){var x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();var k=document.execCommand('copy');x.remove();k?ok():toast('Could not copy. Use Open WhatsApp.',1)}navigator.clipboard?navigator.clipboard.writeText(t).then(ok,old):old()},
  addp:function(){var q=F.q;sheet('<h2>Add a product</h2><form id="addf"><label>Name<input id="an" maxlength="60" autocomplete="off" value="'+E(q)+'"></label><label>Size<input id="as" maxlength="30" autocomplete="off" placeholder="Leave empty if none"></label><div class="two"><label>Number<input id="aq" inputmode="decimal" autocomplete="off"></label><label>Unit<select id="au"><option>pcs</option><option>dozen</option><option>boxes</option><option>packets</option><option>pairs</option><option>m</option><option>rolls</option><option>sets</option><option>kg</option></select></label></div><p class="err" id="am"></p><button class="main big">Add</button></form>')},
- tab:function(v){go({p:'home',t:v},1);F.q=''; draw1()},flt:function(v){F.f=v;draw1()},item:function(v){item(+v)},
+ tab:function(v){go({p:'home',t:v},1)},flt:function(v){F.f=v;draw1()},item:function(v){item(+v)},
  ans:function(v,b){answer(+b.closest('section').dataset.x,+v)},
- menu:function(){sheet('<h2>More</h2><button class="wide" data-a="xl">Download Excel</button><button class="wide" data-a="pdf">Print or save as PDF</button><button class="wide" data-a="paste">Paste counts from WhatsApp</button><button class="wide" data-a="move">Open all this on another device</button><button class="wide" data-a="logout">Lock admin</button>')},
- xl:function(){closeSheet();excel()},pdf:function(){closeSheet();V.t='list';draw1();setTimeout(function(){print()},150)},
+ menu:function(){sheet('<h2>More</h2><button class="wide" data-a="xl">Download Excel</button><button class="wide" data-a="pdf">Print or save as PDF</button><button class="wide" data-a="paste">Paste counts from WhatsApp</button><button class="wide" data-a="bsave">Save a backup of all counts</button><button class="wide" data-a="bopen">Open a backup</button><button class="wide" data-a="move">Open all this on another device</button><button class="wide" data-a="logout">Lock admin</button>')},
+ xl:function(){closeSheet();excel()},pdf:function(){closeSheet();V.t='list';if(F.f==='all')F.f='cnt';draw1();$('tb').innerHTML=table(1);setTimeout(function(){print()},400)},
+ bsave:function(){closeSheet();save('Al-Quoz-counts-backup-'+X.day(Date.now())+'.json',JSON.stringify({aq:1,C:C,ADD:ADD,T:T}),'application/json')},
+ bopen:function(){closeSheet();var f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async function(){try{var o=JSON.parse(await f.files[0].text());if(o.aq!==1||!o.C)throw 0;var r=[];Object.keys(o.C).forEach(function(k){[1,2,3,4].forEach(function(p){var c=o.C[k][p];if(c&&typeof c.t==='number'&&(c.q===null||typeof c.q==='number'))r.push({p:p,id:+k,q:c.q,t:c.t})})});Object.keys(o.ADD||{}).forEach(function(k){var a=o.ADD[k];if(!ADD[k])ADD[k]={n:String(a.n),s:String(a.s),u:String(a.u)}});var n=X.merge(C,r);if(o.T&&!Object.keys(T.exp).length){T=Object.assign(T,o.T);put('tally',T)}put('C',C);put('add',ADD);draw1();toast(n?n+' counts added.':'These counts were already here.')}catch(e){toast('This is not a stock backup file.',1)}};f.click()},
  paste:function(){sheet('<h2>Paste counts</h2><p class="mut">Copy the whole WhatsApp message from the staff and paste it here. Tapping the link in it does the same.</p><form id="pasf"><textarea id="pas" rows="5" aria-label="WhatsApp message"></textarea><button class="main big">Add the counts</button></form>')},
- move:function(){var u=[];Object.keys(C).forEach(function(k){[1,2,3,4].forEach(function(p){var r=C[k][p];if(r)u.push({p:p,id:+k,q:r.q,t:r.t})})});if(!u.length)return toast('No counts received yet. Just open the same link there.');sendSheet(u,'Open on another device',messages(u,adds(),'All counts and answers so far ('+u.length+').'),0)},
+ move:function(){var u=[];Object.keys(C).forEach(function(k){[1,2,3,4].forEach(function(p){var r=C[k][p];if(r)u.push({p:p,id:+k,q:r.q,t:r.t})})});if(!u.length)return toast('No counts received yet. Just open the same link there.');if(u.length>600){ACT.bsave();return toast('Too many counts for a message. A backup file was saved: send it to the other device, then More, Open a backup.')}sendSheet(u,'Open on another device',messages(u,adds(),'All counts and answers so far ('+u.length+').'),0)},
  logout:function(){try{sessionStorage.removeItem('aqs-ak')}catch(e){}A=null;closeSheet();ACT['switch']()},
  dt:function(){file(1)},df:function(){file(0);draw1()},
  tok:function(){var l=T.tl||[];if(!l.length)return toast('Download the test file first.',1);l.forEach(function(x){T.exp[x[0]]=x[1]});T.test=1;put('tally',T);draw1()},
@@ -170,7 +208,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a]')
 document.addEventListener('focusin',function(e){var r=e.target.closest&&e.target.closest('.row');if(!r){if(e.target.id==='q')closeStrip();return}if(!e.target.matches('[data-n]'))return;var id=+r.dataset.id;if(ed&&ed.id!==id)closeStrip();if(!ed){strip(r,IT[id]||addItem(id));e.target.select()}});
 document.addEventListener('input',function(e){var t=e.target;if(t.matches('[data-n]'))return typed(t.closest('.row'));
  if(t.id==='pk'){ed.mult=X.num(t.value)||0;return typed(t.closest('.row'))}
- if(t.id==='q'){F.q=t.value;if(me===4)$('tb').innerHTML=table();else{$('res').innerHTML=F.q.trim()?results():'';$('hm').hidden=!!F.q.trim()}}
+ if(t.id==='q'){F.q=t.value;clearTimeout(F.t);F.t=setTimeout(function(){if(!$('q'))return;if(me===4)$('tb').innerHTML=table();else{$('res').innerHTML=F.q.trim()?results():'';$('hm').hidden=!!F.q.trim()}},D.items.length>2000?140:0);return}
  if(t.id==='tg'||t.id==='td'){T[t.id==='tg'?'god':'date']=t.value;put('tally',T)}});
 document.addEventListener('change',function(e){if(e.target.id==='td'||e.target.id==='tg')draw1()});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet();if(e.key!=='Enter')return;if(e.target.matches('tr[data-a]'))return item(+e.target.dataset.v);if(!e.target.matches('[data-n],#pk'))return;e.preventDefault();var l=[].slice.call(app.querySelectorAll('[data-n]')),n=l[l.indexOf(e.target.closest('.row').querySelector('[data-n]'))+1];if(n){n.focus();n.closest('.row').scrollIntoView({block:'center',behavior:'smooth'})}else e.target.blur()});

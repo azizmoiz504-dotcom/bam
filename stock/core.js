@@ -6,7 +6,17 @@ X.fid=function(s){var h=2166136261,b=new TextEncoder().encode(s);for(var i=0;i<b
 X.b64=function(u){var s='';for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 X.unb=function(s){var b=atob(s.replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
 X.open=async function(raw,buf,name){var k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);buf=new Uint8Array(buf);
- return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:new TextEncoder().encode(name)},k,buf.slice(12))))};
+ return JSON.parse(new TextDecoder().decode(X.inflate(new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:new TextEncoder().encode(name)},k,buf.slice(12))))))};
+// unpack raw deflate (RFC 1951). Own code, because older iPhones have no DecompressionStream
+X.inflate=function(s){var o=new Uint8Array(s.length*6),n=0,i=0,bb=0,bn=0,last,t,LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],LE=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],DE=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+ function bits(k){while(bn<k){if(i>=s.length)throw Error('damaged');bb|=s[i++]<<bn;bn+=8}var v=bb&(1<<k)-1;bb>>>=k;bn-=k;return v}
+ function room(k){if(n+k>o.length){var z=new Uint8Array(Math.max(o.length*2,n+k));z.set(o);o=z}}
+ function tree(L){var c=new Uint16Array(16),f=new Uint16Array(16),y=new Uint16Array(L.length),j;for(j=0;j<L.length;j++)c[L[j]]++;c[0]=0;for(j=1;j<16;j++)f[j]=f[j-1]+c[j-1];for(j=0;j<L.length;j++)if(L[j])y[f[L[j]]++]=j;return{c:c,y:y}}
+ function sym(h){var code=0,first=0,ix=0;for(var l=1;l<16;l++){code|=bits(1);var c=h.c[l];if(code-c<first)return h.y[ix+code-first];ix+=c;first=first+c<<1;code<<=1}throw Error('damaged')}
+ do{last=bits(1);t=bits(2);if(t===0){bb=bn=0;var len=s[i]|s[i+1]<<8;i+=4;room(len);o.set(s.subarray(i,i+len),n);n+=len;i+=len;continue}
+  var lt,dt,j,L=[];if(t===1){for(j=0;j<288;j++)L[j]=j<144?8:j<256?9:j<280?7:8;lt=tree(L);L=[];for(j=0;j<30;j++)L[j]=5;dt=tree(L)}else if(t===2){var a=bits(5)+257,d=bits(5)+1,h=bits(4)+4,O=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];for(j=0;j<19;j++)L[j]=0;for(j=0;j<h;j++)L[O[j]]=bits(3);var ct=tree(L);L=[];while(L.length<a+d){var q=sym(ct);if(q<16)L.push(q);else{var v=q===16?L[L.length-1]:0,r=q===16?3+bits(2):q===17?3+bits(3):11+bits(7);while(r--)L.push(v)}}lt=tree(L.slice(0,a));dt=tree(L.slice(a))}else throw Error('damaged');
+  for(;;){var y=sym(lt);if(y<256){room(1);o[n++]=y}else if(y===256)break;else{y-=257;var ln=LB[y]+bits(LE[y]),ds=sym(dt),di=DB[ds]+bits(DE[ds]);if(di>n)throw Error('damaged');room(ln);while(ln--){o[n]=o[n-di];n++}}}
+ }while(!last);return o.subarray(0,n)};
 X.adminKey=async function(pw,k){var e=new TextEncoder(),a=e.encode('aq-admin:'),s=new Uint8Array(a.length+k.length);s.set(a);s.set(k,a.length);
  var m=await crypto.subtle.importKey('raw',e.encode(pw),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:s,iterations:600000},m,256))};
 // numbers: digits only, up to 2 decimals
@@ -41,13 +51,16 @@ X.pick=function(c,book){c=c||{};var s=[1,2,3].filter(function(p){return c[p]&&c[
  return book==null?null:{q:book,by:0,t:0,src:'book'}};
 X.esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]})};
 X.day=function(t){var d=new Date(t);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)};
-// lines=[{name,unit,q,d:'yyyy-mm-dd'}] -> Tally XML, one Physical Stock voucher per day
-X.xml=function(lines,god,note){var e=X.esc,by={},g=e(god.trim());lines.forEach(function(l){(by[l.d]=by[l.d]||[]).push(l)});
- return '<ENVELOPE>\r\n<HEADER><VERSION>1</VERSION><TALLYREQUEST>Import</TALLYREQUEST><TYPE>Data</TYPE><ID>Vouchers</ID></HEADER>\r\n<BODY><DESC><STATICVARIABLES><SVVCHIMPORTFORMAT>XML</SVVCHIMPORTFORMAT></STATICVARIABLES></DESC><DATA>\r\n'+Object.keys(by).sort().map(function(d){var y=d.replace(/-/g,'');
+// lines=[{name,unit,q,d:'yyyy-mm-dd'}] -> Tally XML, one Physical Stock voucher per day, 300 lines at most in each
+X.xml=function(lines,god,note){var e=X.esc,by={},g=e(god.trim()),nn={};lines.forEach(function(l){var k=nn[l.d]=(nn[l.d]||0)+1,v=l.d+'#'+('000'+Math.floor((k-1)/300)).slice(-3);(by[v]=by[v]||[]).push(l)});
+ return '<ENVELOPE>\r\n<HEADER><VERSION>1</VERSION><TALLYREQUEST>Import</TALLYREQUEST><TYPE>Data</TYPE><ID>Vouchers</ID></HEADER>\r\n<BODY><DESC><STATICVARIABLES><SVVCHIMPORTFORMAT>XML</SVVCHIMPORTFORMAT></STATICVARIABLES></DESC><DATA>\r\n'+Object.keys(by).sort().map(function(d){var y=d.slice(0,10).replace(/-/g,'');
  return '<TALLYMESSAGE xmlns:UDF="TallyUDF">\r\n<VOUCHER VCHTYPE="Physical Stock" ACTION="Create">\r\n<DATE>'+y+'</DATE><VOUCHERTYPENAME>Physical Stock</VOUCHERTYPENAME><NARRATION>'+e(note)+'</NARRATION>\r\n'+
  by[d].map(function(l){var k=' '+l.q+' '+e(l.unit);return '<ALLINVENTORYENTRIES.LIST><STOCKITEMNAME>'+e(l.name)+'</STOCKITEMNAME><ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE><ACTUALQTY>'+k+'</ACTUALQTY><BILLEDQTY>'+k+'</BILLEDQTY><BATCHALLOCATIONS.LIST><GODOWNNAME>'+g+'</GODOWNNAME><BATCHNAME>Primary Batch</BATCHNAME><ACTUALQTY>'+k+'</ACTUALQTY><BILLEDQTY>'+k+'</BILLEDQTY></BATCHALLOCATIONS.LIST></ALLINVENTORYENTRIES.LIST>'}).join('\r\n')+'\r\n</VOUCHER>\r\n</TALLYMESSAGE>'}).join('\r\n')+'\r\n</DATA></BODY>\r\n</ENVELOPE>\r\n'};
-// search: every word must be in the text. 1 1/2, 1-1/2 and 1½ are the same
-X.norm=function(s){return String(s).toLowerCase().replace(/''/g,'"').replace(/(\d)[ -](?=\d\/\d)/g,'$1').replace(/1\/2/g,'½').replace(/1\/4/g,'¼').replace(/3\/4/g,'¾').replace(/3\/8/g,'⅜').replace(/5\/8/g,'⅝').replace(/[^a-z0-9½¼¾⅜⅝⅛°.\/]+/g,' ').trim()};
-X.find=function(hay,q){var w=X.norm(q).split(' ').filter(Boolean),h=' '+hay+' ';return w.every(function(x){return /^[\d½¼¾⅜⅝⅛]+$/.test(x)?h.indexOf(' '+x+' ')>=0||h.indexOf(' '+x+'°')>=0:h.indexOf(x)>=0})};
+// search: every word must be in the text. 1 1/2, 1-1/2 and 1½ are the same; M6x20, M06X020 and M6 x 20 are the same
+X.norm=function(s){return String(s).toLowerCase().replace(/''/g,'"').replace(/(\d)[ -](?=\d\/\d)/g,'$1').replace(/1\/2/g,'½').replace(/1\/4/g,'¼').replace(/3\/4/g,'¾').replace(/3\/8/g,'⅜').replace(/5\/8/g,'⅝').replace(/7\/8/g,'⅞').replace(/1\/8/g,'⅛').replace(/(^|[^\d.])0+(?=\d)/g,'$1').replace(/([\d½¼¾⅜⅝⅛⅞"m]) ?[x*] ?(?=m?[\d½¼¾⅜⅝⅛⅞])/g,'$1 x ').replace(/grey/g,'gray').replace(/[^a-z0-9½¼¾⅜⅝⅛⅞°.\/]+/g,' ').trim()};
+X.find=function(hay,q){var w=Array.isArray(q)?q:X.words(q),h=' '+hay+' ';return w.every(function(x){return has(h,x)||x.length>3&&/s$/.test(x)&&has(h,x.slice(0,-1))})};
+X.words=function(q){return X.norm(q).split(' ').filter(function(x){return x&&x!=='x'&&x!=='.'&&x!=='/'})};
+// a number is found only as a whole number: 20 finds "20 mm" and "M8 x 20", not 120 or 20½
+function has(h,x){var a=/^[\d½¼¾⅜⅝⅛⅞]/.test(x),z=/[\d½¼¾⅜⅝⅛⅞]$/.test(x);if(!a&&!z)return h.indexOf(x)>=0;for(var i=h.indexOf(x);i>=0;i=h.indexOf(x,i+1)){if(a&&/[a-z\d½¼¾⅜⅝⅛⅞.\/]/.test(h[i-1]))continue;if(z&&/[\d½¼¾⅜⅝⅛⅞.\/]/.test(h[i+x.length]))continue;return true}return false}
 r.X=X;if(typeof module!=='undefined')module.exports=X;
 })(typeof window==='undefined'?globalThis:window);
