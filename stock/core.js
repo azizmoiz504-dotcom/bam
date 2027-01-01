@@ -19,6 +19,10 @@ X.inflate=function(s){var o=new Uint8Array(s.length*6),n=0,i=0,bb=0,bn=0,last,t,
  }while(!last);return o.subarray(0,n)};
 X.adminKey=async function(pw,k){var e=new TextEncoder(),a=e.encode('aq-admin:'),s=new Uint8Array(a.length+k.length);s.set(a);s.set(k,a.length);
  var m=await crypto.subtle.importKey('raw',e.encode(pw),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:s,iterations:600000},m,256))};
+// keep the admin key on this device, locked with the password, so the admin can open it when the shop PC is off
+X.seal=async function(pw,k,key){var s=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),c=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},await sealKey(pw,s,k,'encrypt'),key);return[X.b64(s),X.b64(iv),X.b64(new Uint8Array(c))]};
+X.unseal=async function(pw,k,z){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:X.unb(z[1])},await sealKey(pw,X.unb(z[0]),k,'decrypt'),X.unb(z[2])))};
+async function sealKey(pw,s,k,use){var a=new Uint8Array(s.length+k.length);a.set(s);a.set(k,s.length);return crypto.subtle.importKey('raw',await X.adminKey(pw,a),'AES-GCM',false,[use])}
 // numbers: digits only, up to 2 decimals
 X.num=function(v){v=String(v==null?'':v).trim().replace(',','.');if(!/^\d{1,6}(\.\d{1,2})?$/.test(v))return null;return Number(v)};
 X.r2=function(n){return Math.round(n*100)/100};
